@@ -548,10 +548,13 @@ export function AppProvider({ children }) {
     saveMeta(next)
   }
 
-  // Moves every unfinished unit of work one week later - same weekday, same
-  // project (created in the next week if it does not exist there yet) - then
-  // ends the week. A task with some subtasks done stays behind with just those,
-  // now complete, while its open subtasks travel on as a copy.
+  // Moves every unfinished unit of work into next week - same project (created
+  // in the next week if it does not exist there yet) - then ends the week. A
+  // task with some subtasks done stays behind with just those, now complete,
+  // while its open subtasks travel on as a copy.
+  // Carried work arrives with no day (Nov 2026, by request): last week's
+  // weekday is not this week's plan, so each task lands back on "Assign days"
+  // and its subtasks in the schedule dialog's tray, to be placed again.
   const carryForward = (iso) => {
     const nextIso = toISODate(addDays(fromISODate(iso), 7))
     const shift = (d) => (d ? toISODate(addDays(fromISODate(d), 7)) : null)
@@ -576,13 +579,13 @@ export function AppProvider({ children }) {
           const done = subs.filter(s => s.completed)
           if (!open.length) { keep.push(t); continue }
           if (done.length) keep.push({ ...t, subtasks: done, day_date: earliestDay(done), completed: true })
-          const shifted = open.map(s => ({ ...s, id: generateId(), day_date: shift(s.day_date), missedDays: [] }))
-          carried.push({ ...t, id: generateId(), subtasks: shifted, day_date: earliestDay(shifted), completed: false, missedDays: [] })
+          const unplaced = open.map(s => ({ ...s, id: generateId(), day_date: null, missedDays: [] }))
+          carried.push({ ...t, id: generateId(), subtasks: unplaced, day_date: null, completed: false, missedDays: [] })
           moved += open.length
         } else if (t.completed) {
           keep.push(t)
         } else {
-          carried.push({ ...t, id: generateId(), day_date: shift(t.day_date), missedDays: [] })
+          carried.push({ ...t, id: generateId(), day_date: null, missedDays: [] })
           moved++
         }
       }
