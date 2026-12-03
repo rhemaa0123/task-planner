@@ -234,11 +234,19 @@ export function earliestDay(subtasks) {
 
 /* ---- Order ---- */
 
+// Whether finished work sinks to the foot of its list. Off since Dec 2026, by
+// request: a ticked row stays exactly where it is - in the projects list, the
+// week's days, Home and the pop-ups alike. Every list still goes through
+// sinkCompleted(), so turning this back on restores sinking everywhere at once.
+const SINK_DONE = false
+
 // Finished work sinks. A stable partition: whatever is still open keeps its
 // place and its order, the done follow in the order they were already in - so
 // unticking a box puts a row back exactly where it came from rather than
-// leaving it stranded at the end.
+// leaving it stranded at the end. With SINK_DONE off it is the list as it
+// stands - still a new array, since `reorderTasks` splices what it returns.
 export function sinkCompleted(items, isDone = (it) => !!it?.completed) {
+  if (!SINK_DONE) return [...(items || [])]
   const open = []
   const done = []
   for (const it of items || []) (isDone(it) ? done : open).push(it)
