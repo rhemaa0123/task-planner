@@ -126,10 +126,29 @@ export function weekDayList(weekStartIso) {
   }))
 }
 
+/* ---- Difficulty ---- */
+
+// Set on a project task (never a subtask) from the schedule dialog. Unset is
+// null, and weighs the same as Easy, so a plan nobody rated reads as before.
+export const DIFFICULTY_LEVELS = [
+  { level: 1, label: 'Easy', short: 'E' },
+  { level: 2, label: 'Medium', short: 'M' },
+  { level: 3, label: 'Hard', short: 'H' },
+]
+
+export function difficultyOf(task) {
+  const n = Number(task?.difficulty)
+  return Number.isInteger(n) && n >= 1 && n <= DIFFICULTY_LEVELS.length ? n : null
+}
+
+export const difficultyInfo = (task) => DIFFICULTY_LEVELS.find((d) => d.level === difficultyOf(task)) || null
+
+export const taskWeight = (task) => difficultyOf(task) ?? 1
+
 /* ---- Progress ---- */
 
 // A task with subtasks is as done as its subtasks are; one without is a single
-// unit. Every unit weighs the same.
+// unit. These are plain counts - the difficulty weight is applied in rollUp().
 export function taskProgress(task) {
   const subs = task?.subtasks || []
   if (!subs.length) return { done: task?.completed ? 1 : 0, total: 1 }
@@ -142,23 +161,34 @@ export function subtaskTally(task) {
   return { done: subs.filter((s) => s.completed).length, total: subs.length }
 }
 
+// `done`/`total` stay head-counts (the "3/5" text); `pct` is weighted - every
+// unit carries its task's difficulty, so a Hard task's subtasks count triple.
+// With nothing rated every weight is 1 and pct is the plain ratio.
 export function rollUp(tasks) {
   let done = 0
   let total = 0
+  let wDone = 0
+  let wTotal = 0
   for (const t of tasks || []) {
     const p = taskProgress(t)
+    const w = taskWeight(t)
     done += p.done
     total += p.total
+    wDone += p.done * w
+    wTotal += p.total * w
   }
-  return { done, total, pct: total === 0 ? 0 : Math.round((done / total) * 100) }
+  return { done, total, wDone, wTotal, pct: wTotal === 0 ? 0 : Math.round((wDone / wTotal) * 100) }
 }
 
 // Two tallies as one - the plan's units and the pop-ups beside them, which
-// count the same as any other unit of work
+// count the same as any other unit of work. A tally without weights (pop-ups)
+// weighs 1 per unit.
 export function addTally(a, b) {
   const done = (a?.done || 0) + (b?.done || 0)
   const total = (a?.total || 0) + (b?.total || 0)
-  return { done, total, pct: total === 0 ? 0 : Math.round((done / total) * 100) }
+  const wDone = (a?.wDone ?? a?.done ?? 0) + (b?.wDone ?? b?.done ?? 0)
+  const wTotal = (a?.wTotal ?? a?.total ?? 0) + (b?.wTotal ?? b?.total ?? 0)
+  return { done, total, wDone, wTotal, pct: wTotal === 0 ? 0 : Math.round((wDone / wTotal) * 100) }
 }
 
 // Units of work per weekday for one week's projects - a subtask lands on its own
@@ -269,6 +299,7 @@ export function encodePlan(weekStartIso, projects) {
           isDone: !!t.completed,
           assignedDay: dayCodeFor(t.day_date, start),
           note: t.note || '',
+          difficulty: difficultyOf(t),
           subtasks: (t.subtasks || []).map((s) => ({
             id: s.id ? String(s.id) : newId(),
             description: s.title || '',
@@ -296,6 +327,8 @@ const readTasks = (rawTasks) =>
         dayOffset: ownDay,
         completed: !!t.isDone,
         note: typeof t.note === 'string' ? t.note : '',
+        // Codes from before difficulty existed have none, and read as unset
+        difficulty: difficultyOf(t),
         subtasks: (Array.isArray(t.subtasks) ? t.subtasks : [])
           .filter((s) => s && typeof s === 'object')
           .map((s) => ({
@@ -361,6 +394,7 @@ export function materializePlan(plan, targetWeekIso) {
       return {
         title: t.title,
         note: t.note,
+        difficulty: t.difficulty ?? null,
         // Subtasks own the schedule once there are any
         day_date: earliestDay(subtasks) ?? dateAt(t.dayOffset),
         completed: t.completed,

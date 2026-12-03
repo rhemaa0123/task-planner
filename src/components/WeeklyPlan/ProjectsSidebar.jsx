@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useApp } from '../../context/AppContext'
 // DRAG_TYPE is the app's one private drag payload - see utils.js for why a
 // drag here must never carry text
-import { formatDeadline, toISODate, weekDayList, subtaskTally, rollUp, sinkCompleted, completionKey, DRAG_TYPE } from '../../utils'
+import { formatDeadline, toISODate, weekDayList, subtaskTally, rollUp, sinkCompleted, completionKey, DRAG_TYPE, DIFFICULTY_LEVELS, difficultyOf, difficultyInfo } from '../../utils'
 import { useSinkFlip } from '../../hooks/useSinkFlip'
 import { CopyPlanDialog, PastePlanDialog } from './PlanTransfer'
 import { DashedOutline } from '../Dash'
@@ -240,6 +240,7 @@ function TaskRow({
   onArm, onDragStart, onDragEnd, onRename, onEnter, onToggle, onOpenSchedule, onDelete,
 }) {
   const { done, total } = subtaskTally(task)
+  const diff = difficultyInfo(task)
   return (
     <div
       ref={rowRef}
@@ -280,6 +281,12 @@ function TaskRow({
           title={`${done} of ${total} subtask${total > 1 ? 's' : ''} done`}
         >
           {done}/{total}
+        </span>
+      )}
+      {/* Read-only here - difficulty is set in the schedule dialog */}
+      {diff && (
+        <span className={`diff-tag lv${diff.level}`} title={`Difficulty: ${diff.label}`}>
+          {diff.short}
         </span>
       )}
       <div className="task-actions">
@@ -359,6 +366,7 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
   const [note, setNote] = useState(task.note || '')
   const [deadline, setDeadline] = useState(task.deadline || '')
   const [time, setTime] = useState(task.deadline_time || '')
+  const [difficulty, setDifficulty] = useState(difficultyOf(task))
 
   // A row picked up by its grip. `over` is where it would land: the list (a
   // day, or the tray) and the slot in its rows. Row heights are taken once,
@@ -598,7 +606,7 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
     // is only the line left open for typing
     for (const r of byDay[TRAY]) if (r.title.trim()) push(r, null)
     // `dayDate` only lands when no subtasks are saved - see setTaskSchedule
-    onSave({ subtasks, note: note.trim(), deadline: deadline || null, deadlineTime: time || null, dayDate: taskDay })
+    onSave({ subtasks, note: note.trim(), deadline: deadline || null, deadlineTime: time || null, dayDate: taskDay, difficulty })
   }
 
   // One subtask row, the same in the tray and under a day: grip, name, ×, and
@@ -701,6 +709,24 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
             value={time}
             onChange={e => setTime(e.target.value)}
           />
+        </div>
+
+        <div className="field-label">DIFFICULTY</div>
+        {/* Weights the task in every progress bar. Clicking the lit pill
+            again clears it - unset counts the same as Easy */}
+        <div className="diff-pills" role="radiogroup" aria-label="Difficulty">
+          {DIFFICULTY_LEVELS.map(d => (
+            <button
+              key={d.level}
+              type="button"
+              role="radio"
+              aria-checked={difficulty === d.level}
+              className={`diff-pill lv${d.level} ${difficulty === d.level ? 'on' : ''}`}
+              onClick={() => setDifficulty(cur => (cur === d.level ? null : d.level))}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
 
         <div className="field-label">SUBTASKS</div>

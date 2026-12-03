@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react'
-import { startOfWeek, toISODate, addDays, fromISODate, earliestDay, weeksBetween, sinkCompleted, dropOverCountdowns } from '../utils'
+import { startOfWeek, toISODate, addDays, fromISODate, earliestDay, weeksBetween, sinkCompleted, dropOverCountdowns, difficultyOf } from '../utils'
 import { useCloudSync } from '../sync/useCloudSync'
 import { weekOf } from '../sync/cloudStore'
 
@@ -308,7 +308,7 @@ export function AppProvider({ children }) {
   // given - Enter on a task row puts the new one under it, not at the bottom
   const addTask = (projectId, title = '', dayDate = null, { after = null } = {}) => {
     const id = generateId()
-    const task = { id, project_id: projectId, title, day_date: dayDate, completed: false, subtasks: [] }
+    const task = { id, project_id: projectId, title, day_date: dayDate, completed: false, difficulty: null, subtasks: [] }
     save(current().map(p => {
       if (String(p.id) !== String(projectId)) return p
       const tasks = [...(p.tasks || [])]
@@ -347,13 +347,14 @@ export function AppProvider({ children }) {
   }))
 
   // Writes back everything the schedule dialog owns: the task's deadline, its
-  // note, and the subtasks spread across weekdays.
+  // difficulty, its note, and the subtasks spread across weekdays.
+  // Difficulty left out keeps what the task had; null clears it.
   // A subtask not yet dragged onto a day is kept with no day_date: it counts
   // toward the task, and no day draws it. The task's own day_date follows the
   // earliest placed subtask so the week grid still places it.
   // A task saved with no subtasks takes `dayDate` - the day picked on the
   // dialog's week row (null clears it). Left out, the task keeps its day.
-  const setTaskSchedule = (taskId, { subtasks = [], note = '', deadline = null, deadlineTime = null, dayDate } = {}) => {
+  const setTaskSchedule = (taskId, { subtasks = [], note = '', deadline = null, deadlineTime = null, dayDate, difficulty } = {}) => {
     const clean = subtasks
       .filter(Boolean)
       .map(s => ({
@@ -369,6 +370,7 @@ export function AppProvider({ children }) {
       note,
       deadline: deadline || null,
       deadline_time: deadlineTime || null,
+      difficulty: difficulty === undefined ? difficultyOf(t) : difficultyOf({ difficulty }),
       subtasks: clean,
       day_date: clean.length
         ? earliestDay(clean)
@@ -520,6 +522,7 @@ export function AppProvider({ children }) {
           project_id: projectId,
           title: t.title || '',
           note: t.note || '',
+          difficulty: difficultyOf(t),
           day_date: t.day_date || null,
           completed: !!t.completed,
           subtasks: (t.subtasks || []).map(s => ({

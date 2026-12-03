@@ -2299,6 +2299,62 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
   color: var(--paper);
 }
 
+/* ---- Difficulty ----
+   One ramp of the accent, getting heavier per level - not green (that is
+   progress, and sits right beside it) and not orange (the call to action).
+   The row shows a read-only letter; the schedule dialog holds the pills. */
+.diff-tag {
+  flex-shrink: 0;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: var(--fs-mini);
+  font-weight: var(--w-mono);
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+}
+.diff-tag.lv1, .diff-pill.lv1.on {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+}
+.diff-tag.lv2, .diff-pill.lv2.on {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+.diff-tag.lv3, .diff-pill.lv3.on {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.diff-pills {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.diff-pill {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-weight: var(--w-mono);
+  font-size: var(--fs-row);
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+}
+.diff-pill:not(.on):hover { background: var(--hover-neutral); color: var(--ink-soft); }
+.diff-pill:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+/* Lit Easy keeps an edge strong enough to tell it from the unlit pills */
+.diff-pill.lv1.on { border-color: var(--ink-faint); color: var(--ink); }
+
 .transfer-list-head {
   display: flex;
   align-items: center;
@@ -3094,7 +3150,8 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
     }
     /* The grip is 14px and invisible on touch but still holds its place, so
        the name starts after it, the box, and the two gaps */
-    .task-item .subtask-badge {
+    .task-item .subtask-badge,
+    .task-item .task-name-input + .diff-tag {
       margin-left: calc(14px + var(--check-size) + 2 * var(--sp-2));
     }
     .task-item .task-actions { margin-left: auto; }
