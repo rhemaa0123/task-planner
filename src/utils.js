@@ -128,22 +128,25 @@ export function weekDayList(weekStartIso) {
 
 /* ---- Difficulty ---- */
 
-// Set on a project task (never a subtask) from the schedule dialog. Unset is
-// null, and weighs the same as Easy, so a plan nobody rated reads as before.
+// Belongs to whatever is actually scheduled: a task's own when it stands
+// alone, each subtask's once it is split (the task's is then ignored, and
+// kept for if the subtasks go again). Unset is null, and weighs the same as
+// Easy, so a plan nobody rated reads as before.
 export const DIFFICULTY_LEVELS = [
-  { level: 1, label: 'Easy', short: 'E' },
-  { level: 2, label: 'Medium', short: 'M' },
-  { level: 3, label: 'Hard', short: 'H' },
+  { level: 1, label: 'Easy' },
+  { level: 2, label: 'Medium' },
+  { level: 3, label: 'Hard' },
 ]
 
-export function difficultyOf(task) {
-  const n = Number(task?.difficulty)
+export function difficultyOf(unit) {
+  const n = Number(unit?.difficulty)
   return Number.isInteger(n) && n >= 1 && n <= DIFFICULTY_LEVELS.length ? n : null
 }
 
-export const difficultyInfo = (task) => DIFFICULTY_LEVELS.find((d) => d.level === difficultyOf(task)) || null
+export const difficultyLabel = (level) => DIFFICULTY_LEVELS.find((d) => d.level === level)?.label || 'Not set'
 
-export const taskWeight = (task) => difficultyOf(task) ?? 1
+// What one unit of work counts for in a progress bar
+export const unitWeight = (unit) => difficultyOf(unit) ?? 1
 
 /* ---- Progress ---- */
 
@@ -161,21 +164,24 @@ export function subtaskTally(task) {
   return { done: subs.filter((s) => s.completed).length, total: subs.length }
 }
 
-// `done`/`total` stay head-counts (the "3/5" text); `pct` is weighted - every
-// unit carries its task's difficulty, so a Hard task's subtasks count triple.
-// With nothing rated every weight is 1 and pct is the plain ratio.
+// `done`/`total` stay head-counts (the "3/5" text); `pct` is weighted - each
+// unit counts for its own difficulty (a subtask's, or a plain task's), so a
+// Hard one counts triple. With nothing rated pct is the plain ratio.
 export function rollUp(tasks) {
   let done = 0
   let total = 0
   let wDone = 0
   let wTotal = 0
+  const count = (unit) => {
+    const w = unitWeight(unit)
+    total++
+    wTotal += w
+    if (unit.completed) { done++; wDone += w }
+  }
   for (const t of tasks || []) {
-    const p = taskProgress(t)
-    const w = taskWeight(t)
-    done += p.done
-    total += p.total
-    wDone += p.done * w
-    wTotal += p.total * w
+    const subs = t?.subtasks || []
+    if (subs.length) subs.forEach(count)
+    else if (t) count(t)
   }
   return { done, total, wDone, wTotal, pct: wTotal === 0 ? 0 : Math.round((wDone / wTotal) * 100) }
 }
@@ -305,6 +311,7 @@ export function encodePlan(weekStartIso, projects) {
             description: s.title || '',
             isDone: !!s.completed,
             assignedDay: dayCodeFor(s.day_date, start),
+            difficulty: difficultyOf(s),
           })),
         })),
       })),
@@ -338,6 +345,7 @@ const readTasks = (rawTasks) =>
               : '',
             dayOffset: dayIndex(s.assignedDay) ?? ownDay,
             completed: !!s.isDone,
+            difficulty: difficultyOf(s),
           })),
       }
     })
@@ -390,6 +398,7 @@ export function materializePlan(plan, targetWeekIso) {
         title: s.title,
         day_date: dateAt(s.dayOffset),
         completed: s.completed,
+        difficulty: s.difficulty ?? null,
       }))
       return {
         title: t.title,

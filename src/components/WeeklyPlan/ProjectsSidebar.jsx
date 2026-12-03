@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useApp } from '../../context/AppContext'
 // DRAG_TYPE is the app's one private drag payload - see utils.js for why a
 // drag here must never carry text
-import { formatDeadline, toISODate, weekDayList, subtaskTally, rollUp, sinkCompleted, completionKey, DRAG_TYPE, DIFFICULTY_LEVELS, difficultyOf, difficultyInfo } from '../../utils'
+import { formatDeadline, toISODate, weekDayList, subtaskTally, rollUp, sinkCompleted, completionKey, DRAG_TYPE, difficultyOf } from '../../utils'
+import { DifficultyDots, DifficultyPicker } from './Difficulty'
 import { useSinkFlip } from '../../hooks/useSinkFlip'
 import { CopyPlanDialog, PastePlanDialog } from './PlanTransfer'
 import { DashedOutline } from '../Dash'
@@ -240,7 +241,9 @@ function TaskRow({
   onArm, onDragStart, onDragEnd, onRename, onEnter, onToggle, onOpenSchedule, onDelete,
 }) {
   const { done, total } = subtaskTally(task)
-  const diff = difficultyInfo(task)
+  // A plain task's own difficulty. Once split, difficulty lives on each
+  // subtask (set in the schedule dialog), so the row shows none.
+  const level = total === 0 ? difficultyOf(task) : null
   return (
     <div
       ref={rowRef}
@@ -284,11 +287,7 @@ function TaskRow({
         </span>
       )}
       {/* Read-only here - difficulty is set in the schedule dialog */}
-      {diff && (
-        <span className={`diff-tag lv${diff.level}`} title={`Difficulty: ${diff.label}`}>
-          {diff.short}
-        </span>
-      )}
+      <DifficultyDots level={level} className="task-diff" />
       <div className="task-actions">
         {/* The chip magnifies on hover as a transform, which takes no room of
             its own - it grew leftwards over the end of the name. Measured
@@ -350,6 +349,7 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
         completed: !!s.completed,
         // Carried through so saving the dialog keeps a subtask's MISSED marks
         missedDays: s.missedDays || [],
+        difficulty: difficultyOf(s),
       })
     }
     // Nothing is made up front: a task with no subtasks opens with an empty
@@ -594,6 +594,7 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
       day_date,
       completed: r.completed,
       missedDays: r.missedDays || [],
+      difficulty: r.difficulty ?? null,
     })
     for (const d of days) (byDay[d.date] || []).forEach(r => push(r, d.date))
     // A subtask that drifted onto a date outside this week is not drawn here;
@@ -646,6 +647,11 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
           if (key === TRAY && r.title.trim()) addTrayRow(r.id)
           else e.currentTarget.blur()
         }}
+      />
+      <DifficultyPicker
+        className="sched-sub-diff"
+        value={r.difficulty ?? null}
+        onChange={level => patchRow(key, r.id, { difficulty: level })}
       />
       <button
         type="button"
@@ -711,24 +717,6 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
           />
         </div>
 
-        <div className="field-label">DIFFICULTY</div>
-        {/* Weights the task in every progress bar. Clicking the lit pill
-            again clears it - unset counts the same as Easy */}
-        <div className="diff-pills" role="radiogroup" aria-label="Difficulty">
-          {DIFFICULTY_LEVELS.map(d => (
-            <button
-              key={d.level}
-              type="button"
-              role="radio"
-              aria-checked={difficulty === d.level}
-              className={`diff-pill lv${d.level} ${difficulty === d.level ? 'on' : ''}`}
-              onClick={() => setDifficulty(cur => (cur === d.level ? null : d.level))}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-
         <div className="field-label">SUBTASKS</div>
         {/* Written here and only here, then dragged down onto a day. Dropping
             a row back here takes it off its day. */}
@@ -764,6 +752,12 @@ function TaskScheduleDialog({ task, projectName, weekStartIso, onSave, onClose }
               {d.initial}
             </button>
           ))}
+          {/* A plain task's difficulty sits beside its day. Once split, each
+              subtask row carries its own instead. Weights every progress
+              bar; unset counts the same as Easy. */}
+          {!hasSubtasks && (
+            <DifficultyPicker className="sched-week-diff" value={difficulty} onChange={setDifficulty} />
+          )}
         </div>
         {/* Every day of the week, always: an empty one is a single line that
             lights up when a row is brought over it */}

@@ -347,8 +347,9 @@ export function AppProvider({ children }) {
   }))
 
   // Writes back everything the schedule dialog owns: the task's deadline, its
-  // difficulty, its note, and the subtasks spread across weekdays.
-  // Difficulty left out keeps what the task had; null clears it.
+  // difficulty, its note, and the subtasks (each with its own difficulty)
+  // spread across weekdays. Task difficulty left out keeps what the task had;
+  // null clears it. It only counts while the task has no subtasks.
   // A subtask not yet dragged onto a day is kept with no day_date: it counts
   // toward the task, and no day draws it. The task's own day_date follows the
   // earliest placed subtask so the week grid still places it.
@@ -363,6 +364,7 @@ export function AppProvider({ children }) {
         day_date: s.day_date || null,
         completed: !!s.completed,
         missedDays: s.missedDays || [],
+        difficulty: difficultyOf(s),
       }))
 
     patchTask(taskId, t => ({
@@ -530,6 +532,7 @@ export function AppProvider({ children }) {
             title: s.title || '',
             day_date: s.day_date || null,
             completed: !!s.completed,
+            difficulty: difficultyOf(s),
           })),
         })),
       }
