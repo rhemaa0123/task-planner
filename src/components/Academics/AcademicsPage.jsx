@@ -5,6 +5,7 @@ import { useScrollLock } from '../../hooks/useScrollLock'
 import { PlusIcon, TrashIcon, SearchIcon } from '../icons'
 import { DashedOutline } from '../Dash'
 import { sortAssignments, termsOf, dueWords, formatDeadline } from '../../utils'
+import { Check } from '../Check'
 
 /* ============================================================
    Academics
@@ -379,9 +380,7 @@ function AssignmentRow({ row, course, open, onToggleOpen, onEdit }) {
             <ul className="asg-list">
               {list.map((i) => (
                 <li key={i.id} className={`asg-item ${i.done ? 'done' : ''}`}>
-                  <input
-                    type="checkbox"
-                    className="task-check"
+                  <Check
                     checked={!!i.done}
                     onChange={(e) => toggleChecklistItem(row.id, i.id, e.target.checked)}
                     aria-label={i.text}

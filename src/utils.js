@@ -130,8 +130,8 @@ export function weekDayList(weekStartIso) {
 
 // Belongs to whatever is actually scheduled: a task's own when it stands
 // alone, each subtask's once it is split (the task's is then ignored, and
-// kept for if the subtasks go again). Unset is null, and weighs the same as
-// Easy, so a plan nobody rated reads as before.
+// kept for if the subtasks go again). Anything not rated - new work, and
+// everything from before difficulty existed - is Easy.
 export const DIFFICULTY_LEVELS = [
   { level: 1, label: 'Easy' },
   { level: 2, label: 'Medium' },
@@ -140,13 +140,13 @@ export const DIFFICULTY_LEVELS = [
 
 export function difficultyOf(unit) {
   const n = Number(unit?.difficulty)
-  return Number.isInteger(n) && n >= 1 && n <= DIFFICULTY_LEVELS.length ? n : null
+  return Number.isInteger(n) && n >= 1 && n <= DIFFICULTY_LEVELS.length ? n : 1
 }
 
-export const difficultyLabel = (level) => DIFFICULTY_LEVELS.find((d) => d.level === level)?.label || 'Not set'
+export const difficultyLabel = (level) => DIFFICULTY_LEVELS.find((d) => d.level === level)?.label || 'Easy'
 
 // What one unit of work counts for in a progress bar
-export const unitWeight = (unit) => difficultyOf(unit) ?? 1
+export const unitWeight = difficultyOf
 
 /* ---- Progress ---- */
 
@@ -334,7 +334,7 @@ const readTasks = (rawTasks) =>
         dayOffset: ownDay,
         completed: !!t.isDone,
         note: typeof t.note === 'string' ? t.note : '',
-        // Codes from before difficulty existed have none, and read as unset
+        // Codes from before difficulty existed have none, and read as Easy
         difficulty: difficultyOf(t),
         subtasks: (Array.isArray(t.subtasks) ? t.subtasks : [])
           .filter((s) => s && typeof s === 'object')
@@ -398,12 +398,12 @@ export function materializePlan(plan, targetWeekIso) {
         title: s.title,
         day_date: dateAt(s.dayOffset),
         completed: s.completed,
-        difficulty: s.difficulty ?? null,
+        difficulty: difficultyOf(s),
       }))
       return {
         title: t.title,
         note: t.note,
-        difficulty: t.difficulty ?? null,
+        difficulty: difficultyOf(t),
         // Subtasks own the schedule once there are any
         day_date: earliestDay(subtasks) ?? dateAt(t.dayOffset),
         completed: t.completed,
@@ -750,7 +750,11 @@ export function collectDeadlines({ allProjects = [], academics = {} } = {}, now 
    One row per unit landing on `iso`, each stating its own lineage: project
    name, task name, then the subtask's own name. A task never broken into
    subtasks becomes a row with the third line absent. The week grid draws this
-   seven times over; the sidebar's "Today" widget draws it once. */
+   seven times over; the home page draws it for today and tomorrow.
+
+   Hardest first: the rows are ordered by their difficulty, Hard down to
+   Easy, and only within a level by project and task order. Pop-ups are not
+   here, so they keep their own order. */
 export function collectDay(projects, iso) {
   const items = []
   const missed = []
@@ -777,6 +781,7 @@ export function collectDay(projects, iso) {
               subtitle: s.title || '',
               completed: !!s.completed,
               day_date: s.day_date,
+              difficulty: difficultyOf(s),
             })
           }
           if ((s.missedDays || []).includes(iso)) {
@@ -794,6 +799,7 @@ export function collectDay(projects, iso) {
           subtitle: '',
           completed: !!t.completed,
           day_date: t.day_date,
+          difficulty: difficultyOf(t),
         })
       }
       if ((t.missedDays || []).includes(iso)) {
@@ -801,6 +807,8 @@ export function collectDay(projects, iso) {
       }
     }
   }
+  // Array sort is stable, so a tie keeps the project rank it was collected in
+  items.sort((a, b) => b.difficulty - a.difficulty)
   return { items, missed }
 }
 

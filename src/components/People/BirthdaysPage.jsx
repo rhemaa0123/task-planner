@@ -7,6 +7,7 @@ import {
   sortByNextBirthday, MONTH_NAMES, MONTH_SHORT, daysInMonth,
 } from '../../utils'
 import { useScrollLock } from '../../hooks/useScrollLock'
+import { Check } from '../Check'
 
 /* ============================================================
    Birthdays
@@ -118,9 +119,7 @@ function AddDialog({ entry, onSave, onClose }) {
         </div>
 
         <label className="field-check">
-          <input
-            type="checkbox"
-            className="task-check"
+          <Check
             checked={noYear}
             onChange={(e) => setNoYear(e.target.checked)}
           />

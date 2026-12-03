@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { encodePlan, decodePlan, materializePlan, formatWeekRange, weekLabel, fromISODate, toISODate } from '../../utils'
 import { useScrollLock } from '../../hooks/useScrollLock'
+import { Check } from '../Check'
 
 function useEscape(onClose) {
   useEffect(() => {
@@ -89,9 +90,7 @@ export function CopyPlanDialog({ weekStart, projects, onClose }) {
                 return (
                   <li key={id}>
                     <label className="transfer-row">
-                      <input
-                        type="checkbox"
-                        className="task-check"
+                      <Check
                         checked={selected.has(id)}
                         onChange={() => toggle(p.id)}
                       />

@@ -1,10 +1,9 @@
 import React, { useState } from 'react'
 import { DIFFICULTY_LEVELS, difficultyLabel } from '../../utils'
 
-// Three dots filled up to the level. Read-only: the projects list shows a
-// plain task's difficulty with these; hovering names the level in a pill.
+// Three dots filled up to the level. Read-only: each day's project work on
+// the weekly and home pages carries these; hovering names the level in a pill.
 export function DifficultyDots({ level, className = '' }) {
-  if (!level) return null
   const label = difficultyLabel(level)
   return (
     <span className={`diff-dots static ${className}`} aria-label={`Difficulty: ${label}`}>
@@ -18,7 +17,8 @@ export function DifficultyDots({ level, className = '' }) {
 
 // The same dots as buttons, for the schedule dialog. The pill names whichever
 // dot is under the cursor - what a click would set - so the levels can be read
-// off without clicking through them. Clicking the level already set clears it.
+// off without clicking through them. Work starts at Easy, so there is no
+// cleared state - clicking the level already set leaves it as it is.
 export function DifficultyPicker({ value, onChange, disabled, className = '' }) {
   const [hover, setHover] = useState(null)
   return (
@@ -40,11 +40,11 @@ export function DifficultyPicker({ value, onChange, disabled, className = '' }) 
           onMouseEnter={() => setHover(d.level)}
           onFocus={() => setHover(d.level)}
           onBlur={() => setHover(null)}
-          onClick={() => onChange(d.level === value ? null : d.level)}
+          onClick={() => onChange(d.level)}
         />
       ))}
       <span className={`diff-tip ${hover ? 'show' : ''}`} aria-hidden="true">
-        {hover === value && value ? `${difficultyLabel(hover)} · clear` : difficultyLabel(hover)}
+        {difficultyLabel(hover)}
       </span>
     </span>
   )

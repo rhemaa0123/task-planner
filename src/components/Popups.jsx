@@ -4,6 +4,7 @@ import { InlineText } from './InlineText'
 import { PlusIcon, TrashIcon, RepeatIcon } from './icons'
 import { sinkCompleted, fromISODate, formatShortDate, DAY_NAMES } from '../utils'
 import { useScrollLock } from '../hooks/useScrollLock'
+import { Check } from './Check'
 
 /* ============================================================
    Pop-ups - the day's small things, outside any project.
@@ -133,9 +134,7 @@ export function PopupList({ iso, rows, frozen = false, track }) {
               className={`goal-row popup-row ${r.completed ? 'done' : ''} ${r.daily ? 'daily' : ''}`}
               onBlur={(e) => dropIfEmpty(e, r)}
             >
-              <input
-                type="checkbox"
-                className="task-check"
+              <Check
                 checked={r.completed}
                 disabled={frozen}
                 onChange={(e) => tickPopup(r, e.target.checked)}

@@ -308,7 +308,7 @@ export function AppProvider({ children }) {
   // given - Enter on a task row puts the new one under it, not at the bottom
   const addTask = (projectId, title = '', dayDate = null, { after = null } = {}) => {
     const id = generateId()
-    const task = { id, project_id: projectId, title, day_date: dayDate, completed: false, difficulty: null, subtasks: [] }
+    const task = { id, project_id: projectId, title, day_date: dayDate, completed: false, difficulty: 1, subtasks: [] }
     save(current().map(p => {
       if (String(p.id) !== String(projectId)) return p
       const tasks = [...(p.tasks || [])]

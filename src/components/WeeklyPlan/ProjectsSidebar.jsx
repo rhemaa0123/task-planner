@@ -3,11 +3,12 @@ import { useApp } from '../../context/AppContext'
 // DRAG_TYPE is the app's one private drag payload - see utils.js for why a
 // drag here must never carry text
 import { formatDeadline, toISODate, weekDayList, subtaskTally, rollUp, sinkCompleted, completionKey, DRAG_TYPE, difficultyOf } from '../../utils'
-import { DifficultyDots, DifficultyPicker } from './Difficulty'
+import { DifficultyPicker } from './Difficulty'
 import { useSinkFlip } from '../../hooks/useSinkFlip'
 import { CopyPlanDialog, PastePlanDialog } from './PlanTransfer'
 import { DashedOutline } from '../Dash'
 import { useScrollLock } from '../../hooks/useScrollLock'
+import { Check } from '../Check'
 
 function EditableText({ value, onSave, onEnter, placeholder, className, autoFocus, readOnly }) {
   const [text, setText] = useState(value || '')
@@ -241,9 +242,6 @@ function TaskRow({
   onArm, onDragStart, onDragEnd, onRename, onEnter, onToggle, onOpenSchedule, onDelete,
 }) {
   const { done, total } = subtaskTally(task)
-  // A plain task's own difficulty. Once split, difficulty lives on each
-  // subtask (set in the schedule dialog), so the row shows none.
-  const level = total === 0 ? difficultyOf(task) : null
   return (
     <div
       ref={rowRef}
@@ -262,9 +260,7 @@ function TaskRow({
       >
         <GripIcon />
       </span>
-      <input
-        type="checkbox"
-        className="task-check"
+      <Check
         checked={task.completed}
         disabled={frozen}
         onChange={e => onToggle(task.id, e.target.checked)}
@@ -286,8 +282,6 @@ function TaskRow({
           {done}/{total}
         </span>
       )}
-      {/* Read-only here - difficulty is set in the schedule dialog */}
-      <DifficultyDots level={level} className="task-diff" />
       <div className="task-actions">
         {/* The chip magnifies on hover as a transform, which takes no room of
             its own - it grew leftwards over the end of the name. Measured

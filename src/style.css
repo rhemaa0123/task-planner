@@ -941,7 +941,7 @@ input[type="text"].side-name:focus {
 /* ---- 2-Pane Planning Board ---- */
 .planning-board {
   display: flex;
-  gap: 32px;
+  gap: var(--sp-5);
   align-items: stretch;
   flex: 1;
   min-height: 0;
@@ -961,20 +961,20 @@ input[type="text"].side-name:focus {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   /* So a task row can ask how wide its own pane is - 400px on a desktop,
      300-340px on a tablet beside the week, anything at all on a phone */
   container: projects / inline-size;
 }
 
-/* Pulled in against the column's gap so the heading sits close over its
-   first card, as the grid heading does over its blocks */
+/* Sits the column's 8px gap over its first card - the same distance as the
+   grid heading over its blocks, which pulls in against a wider gap */
 .sidebar-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 4px;
-  margin-bottom: -4px;
+  margin-bottom: 0;
 }
 .sidebar-header .eyebrow,
 .grid-header .eyebrow {
@@ -1295,7 +1295,7 @@ input[type="text"].task-name-input.done {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-3);
 }
 
 .grid-header {
@@ -1303,7 +1303,7 @@ input[type="text"].task-name-input.done {
   justify-content: space-between;
   align-items: center;
   padding: 0 4px;
-  margin-bottom: -8px;
+  margin-bottom: -4px;
 }
 
 /* ---- Day tabs: the week as seven headings, one focused at a time ---- */
@@ -1425,10 +1425,13 @@ input[type="text"].task-name-input.done {
   transition: background-color 0.12s, var(--travel);
 }
 .day-panel-list .day-card + .day-card { border-top: 1px solid var(--line); }
-.day-panel-list .day-card.overdue { background: transparent; }
 .day-panel-list .day-card.missed { border-style: none; }
 .day-panel-list .day-card.missed + .day-card { border-top-style: solid; }
 .day-panel-list .day-card:hover { background: var(--hover-neutral); }
+/* The tint is all that says overdue now - no label - so the list keeps it,
+   hovered or not */
+.day-panel-list .day-card.overdue,
+.day-panel-list .day-card.overdue:hover { background: var(--overdue-fill); }
 .day-panel-list .day-card-line { padding: var(--sp-3) var(--sp-4); }
 .day-panel-list .day-card-line + .day-card-line { margin: 0 var(--sp-4); }
 
@@ -1462,7 +1465,7 @@ input[type="text"].task-name-input.done {
 .day-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-2);
+  gap: 6px;
   align-content: start;
   flex-shrink: 0;
 }
@@ -1500,20 +1503,16 @@ input[type="text"].task-name-input.done {
 }
 .day-block.today .day-block-name { color: var(--accent); }
 
-/* Only days holding work carry a count, so an empty day reads as empty */
+/* Only days holding work carry a count, so an empty day reads as empty.
+   Plain text, no bubble (Dec 2026, by request): faint while work is left,
+   green once the day is done */
 .day-block-count {
   font-family: var(--mono);
   font-size: var(--fs-mini);
   font-weight: var(--w-mono);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--good-soft);
-  color: var(--good-ink);
+  color: var(--ink-faint);
 }
-.day-block-count.full {
-  background: var(--good);
-  color: var(--paper);
-}
+.day-block-count.full { color: var(--good-ink); }
 
 .day-block-due {
   font-family: var(--mono);
@@ -1526,7 +1525,7 @@ input[type="text"].task-name-input.done {
 .day-block-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 /* A day's pop-ups in the grid: a line each above the cards - first, as in the
@@ -1552,7 +1551,7 @@ input[type="text"].task-name-input.done {
   line-height: 1.35;
   color: var(--ink-typed);
 }
-.day-pop .task-check { margin-top: 0; }
+.day-pop .check { margin-top: 0; }
 .day-pop-text { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 1px; }
 .day-pop.done .day-pop-text { text-decoration: line-through; color: var(--ink-faint); }
 .day-pop-daily { flex-shrink: 0; display: grid; padding-top: 3px; color: var(--ink-faint); }
@@ -1568,7 +1567,7 @@ input[type="text"].task-name-input.done {
   padding: 12px;
 }
 .day-grid .day-card-line + .day-card-line { margin: 0 12px; }
-.day-grid .day-card-line .task-check,
+.day-grid .day-card-line .check,
 .day-grid .day-card-line .missed-mark { margin-top: 0; }
 .day-grid .day-card-project { line-height: 1.3; }
 .day-grid .day-card-task {
@@ -1576,31 +1575,41 @@ input[type="text"].task-name-input.done {
   line-height: 1.35;
   margin-top: 3px;
 }
-/* The chip and the move button wrap rather than overflow. A day block at
-   1024px with the rail collapsed is ~114px wide - iPad landscape - and
-   "OVERDUE" plus the button did not fit, so the button sat 4px outside the
-   card, outside the grid, and outside the page, which then scrolled sideways. */
+/* The head wraps rather than overflows. A day block at 1024px with the rail
+   collapsed is ~114px wide - iPad landscape - and the project name, the dots
+   and the move button do not fit on one line there; a chip that did not fit
+   once sat outside the card, the grid and the page, which then scrolled
+   sideways. The move button takes no room with a mouse (see below), and on
+   touch it is always shown, so the wrap never changes on hover. */
+.day-grid .day-card-head { flex-wrap: wrap; row-gap: 2px; }
 .day-grid .day-card-foot { margin-top: 6px; flex-wrap: wrap; row-gap: 4px; min-width: 0; }
 .day-grid .day-card.missed .day-card-foot { margin-top: 5px; }
-.day-grid .day-card-overdue {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 8px;
-  border: 1px solid var(--warn-dim-line);
-  border-radius: var(--r-chip);
-  background: var(--warn-dim-fill);
-  color: var(--warn-dim);
-}
 .day-grid .day-card-move {
   width: 18px;
   height: 18px;
+  margin: -3px 0;
   border: 1px solid var(--warn-dim-line);
   border-radius: var(--r-chip);
   color: var(--warn-dim);
 }
 .day-grid .day-card-move svg { width: 12px; height: 12px; }
 .day-grid .day-card-move:hover { background: var(--warn-dim-fill); }
+/* With a mouse, a grid card has no room to hold the button beside the dots,
+   so it takes no room at all: it sits over the dots and stands in for them
+   while the card is hovered (or the button has focus). On touch it stays in
+   the head's flow, always shown. */
+@media (hover: hover) {
+  .day-grid .day-card-head { position: relative; }
+  .day-grid .day-card-move {
+    position: absolute;
+    right: -3px;
+    top: 50%;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+  .day-grid .day-card:hover .day-card-head:has(.day-card-move) .diff-dots,
+  .day-grid .day-card-head:has(.day-card-move:focus-visible) .diff-dots { visibility: hidden; }
+}
 
 /* One task on one day. The first line names the project and task; every
    line is one unit with its own box. A thin inset rule separates units, so
@@ -1627,7 +1636,7 @@ input[type="text"].task-name-input.done {
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
 }
-.day-card-line .task-check { margin-top: 1px; }
+.day-card-line .check { margin-top: 1px; }
 .day-card-line + .day-card-line {
   margin: 0 var(--sp-3);
   padding-left: 0;
@@ -1647,6 +1656,9 @@ input[type="text"].task-name-input.done {
   gap: var(--sp-2);
   min-height: 13px;
 }
+/* The name takes the free room, so the dots and the move button sit together
+   at the right */
+.day-card-head .day-card-project { margin-right: auto; }
 .day-card-project {
   font-family: var(--mono);
   font-size: var(--fs-mini);
@@ -1730,7 +1742,6 @@ input[type="text"].task-name-input.done {
   gap: var(--sp-2);
   margin-top: 2px;
 }
-.day-card-overdue,
 .day-card-missed {
   font-family: var(--mono);
   font-size: var(--fs-mini);
@@ -1738,21 +1749,31 @@ input[type="text"].task-name-input.done {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.day-card-overdue { color: var(--warn); }
 .day-card-missed { color: var(--ink-faint); }
 
+/* An overdue card's way out: in its head, beside the dots, shown while the
+   card is hovered or the button has focus. Pulled in top and bottom so it
+   never makes the head taller, and it keeps its place while hidden. */
 .day-card-move {
   flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
+  margin: -6px 0;
   padding: 0;
   background: transparent;
   border: none;
   border-radius: var(--r-chip);
   color: var(--warn);
-  transition: background 0.15s;
+  opacity: 0;
+  pointer-events: none;
+  transition: background 0.15s, opacity 0.15s;
+}
+.day-card:hover .day-card-move,
+.day-card-move:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
 .day-card-move:hover { background: var(--warn-soft); }
 .day-card-move.labelled {
@@ -1812,21 +1833,84 @@ input[type="text"].task-name-input.done {
   outline-offset: -1px;
 }
 
-.task-check {
-  appearance: none;
+/* The checkbox (see Check.jsx): an invisible native input laid over one SVG.
+   Unticked it is a rounded box in the line colour; ticked, the box unwinds
+   and a tick draws in from its left edge, in the done green. Hovering warms
+   the stroke to that green and lifts a faint halo, so a box reads as tickable
+   without a fill of its own. */
+.check {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
   width: var(--check-size);
   height: var(--check-size);
-  flex-shrink: 0;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--r-chip);
-  /* No fill of its own: the box sits on paper in the sidebar and on the
-     ground in a day card, and a fill made those two read as different boxes */
-  background: transparent;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: 0.15s;
+  -webkit-tap-highlight-color: transparent;
 }
+.check::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: var(--hover-neutral);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.check > .task-check {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+}
+.check svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.2s ease;
+}
+.check svg path {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.2s ease;
+}
+.check svg polyline {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 66;
+  transition: stroke-dashoffset 0.15s ease;
+}
+.check:hover::before { opacity: 1; }
+.check:hover > .task-check + svg,
+.check > .task-check:checked + svg { stroke: var(--good); }
+.check > .task-check:checked + svg path {
+  stroke-dashoffset: 60;
+  transition: stroke-dashoffset 0.3s linear;
+}
+.check > .task-check:checked + svg polyline {
+  stroke-dashoffset: 42;
+  transition: stroke-dashoffset 0.2s linear 0.15s;
+}
+/* The keyboard's place, since the box itself is invisible */
+.check > .task-check:focus-visible + svg {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 3px;
+  border-radius: var(--r-focus);
+}
+
 /* A missed day keeps the box, drawn dashed like the card around it - the
    slot is there, the tick never came */
 .missed-mark {
@@ -1834,25 +1918,9 @@ input[type="text"].task-name-input.done {
   width: var(--check-size);
   height: var(--check-size);
   border: 1px dashed var(--line-strong);
-  border-radius: var(--r-chip);
+  /* The corner of the checkbox it stands in for */
+  border-radius: 4px;
   opacity: 0.8;
-}
-.task-check:hover {
-  border-color: var(--ink-faint);
-}
-.task-check:checked {
-  background: var(--good);
-  border-color: var(--good);
-}
-/* SVG checkmark with round caps/joins - a bordered pseudo-element can only
-   round the elbow, not the tips */
-.task-check:checked::after {
-  content: '';
-  width: 12px;
-  height: 12px;
-  background: var(--paper);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* ---- Centred modal (project deadline) ---- */
@@ -2274,10 +2342,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
   color: var(--ink);
   cursor: pointer;
 }
-.missed-check .task-check:checked {
-  background: var(--accent-fill);
-  border-color: var(--accent-fill);
-}
+.missed-check .check > .task-check:checked + svg { stroke: var(--accent-fill); }
 
 /* Green pill on a scheduled task's row: subtasks done over total */
 .subtask-badge {
@@ -2303,8 +2368,9 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
    Three dots, filled up to the level - easy, medium, hard. In the accent:
    not green (that is progress, and sits right beside it) and not orange (the
    call to action). The schedule dialog sets them - beside the day row for a
-   plain task, on each subtask row once split; a plain task's row in the
-   projects list shows them read-only. Hovering names the level in a pill. */
+   plain task, on each subtask row once split; the day's project work on the
+   weekly and home pages shows them read-only. Hovering names the level in a
+   pill. Unrated work is Easy. */
 .diff-dots {
   position: relative;
   display: inline-flex;
@@ -2378,6 +2444,11 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
   opacity: 1;
   transform: none;
 }
+
+/* On a day's card, in the head beside the project name; on a home row, at
+   the end, level with the title */
+.day-card-head .diff-dots { margin-left: auto; }
+.home-today-row > .diff-dots { margin-top: 4px; }
 
 /* Beside a plain task's day buttons, and between a subtask's name and its × */
 .sched-week-diff { align-self: center; margin-left: var(--sp-2); padding: 0 var(--sp-1); }
@@ -2801,7 +2872,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
 .weeks-list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   /* Rows stack when the column is narrow, however wide the window is */
   container: weeks / inline-size;
 }
@@ -3048,9 +3119,9 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
    is reopened. Moving between days stays live, since reading the plan is the
    point. Only the handles that exist for hover stay away, with visibility so
    nothing shifts. */
-.task-check:disabled { cursor: default; }
-.task-check:disabled:hover { border-color: var(--line-strong); }
-.task-check:disabled:checked { border-color: var(--good); }
+.check > .task-check:disabled { cursor: default; }
+.check:has(> .task-check:disabled)::before { display: none; }
+.check:hover > .task-check:disabled:not(:checked) + svg { stroke: var(--line-strong); }
 
 .planning-board.ended button:disabled,
 .planning-board.ended input:disabled,
@@ -3115,7 +3186,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
 }
 
 @container board (min-width: 680px) and (max-width: 899px) {
-  .planning-board { gap: var(--sp-5); }
+  .planning-board { gap: var(--sp-4); }
   .sidebar { width: clamp(300px, 38%, 400px); }
 }
 
@@ -3161,7 +3232,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
 
   .planning-board {
     flex-direction: column;
-    gap: var(--sp-5);
+    gap: var(--sp-4);
   }
   .planning-board.pane-projects .week-grid-container,
   .planning-board.pane-week .sidebar {
@@ -3191,8 +3262,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
     }
     /* The grip is 14px and invisible on touch but still holds its place, so
        the name starts after it, the box, and the two gaps */
-    .task-item .subtask-badge,
-    .task-item .task-name-input + .diff-dots {
+    .task-item .subtask-badge {
       margin-left: calc(14px + var(--check-size) + 2 * var(--sp-2));
     }
     .task-item .task-actions { margin-left: auto; }
@@ -3347,11 +3417,11 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
     --check-size: 22px;
     --icon-size: 16px;
   }
-  .task-check:checked::after { width: 15px; height: 15px; }
   .icon-btn { width: 40px; height: 40px; }
   .cog-btn { width: 38px; height: 38px; }
   .task-del { padding: 8px; }
-  .day-card-move { width: 32px; height: 32px; }
+  /* No hover to wait for: the button is always there */
+  .day-card-move { width: 32px; height: 32px; margin: -10px 0; opacity: 1; pointer-events: auto; }
   .day-tab { min-height: 52px; }
   .day-toggle { height: 46px; }
   .sched-add { padding: var(--sp-2) 0 var(--sp-2) var(--sp-3); }
@@ -3393,18 +3463,10 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
     height: 44px;
     transform: translate(-50%, -50%);
   }
-  /* The checkbox is 22px by the token above; this pads its reach to 44
-     without changing the box that is drawn */
-  .task-check { position: relative; }
-  .task-check::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 44px;
-    height: 44px;
-    transform: translate(-50%, -50%);
-  }
+  /* The checkbox is 22px by the token above; its invisible input reaches
+     out to 44 without changing the box that is drawn */
+  .check > .task-check { inset: calc((var(--check-size) - 44px) / 2); width: 44px; height: 44px; }
+  .check::before { display: none; }
 
   /* An inline <span> whose padding extends its hit box but not its line box,
      so it overlapped its neighbours and was under 24px tall either way */
@@ -3533,7 +3595,7 @@ input[type="text"].sched-sub-input:focus { border-color: var(--accent-fill); }
   border-radius: var(--r-chip);
 }
 .goal-row:hover { background: var(--hover-neutral); }
-.goal-row .task-check { flex-shrink: 0; }
+.goal-row .check { flex-shrink: 0; }
 input[type="text"].goal-text {
   flex: 1;
   min-width: 0;
@@ -3729,7 +3791,7 @@ input[type="text"].popup-add-input:focus {
   flex-direction: column;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-3);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -3943,7 +4005,7 @@ input[type="text"].obj-input:focus { border-color: var(--cat, var(--accent-fill)
 .month-layout {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
 .month-card {
   display: grid;
@@ -3963,7 +4025,7 @@ input[type="text"].obj-input:focus { border-color: var(--cat, var(--accent-fill)
 .month-focus-notes textarea.panel-note { flex: 1; min-height: 160px; }
 
 /* ---- A focus: its box, its words, then what it serves ---- */
-.focus-row .task-check { margin-top: calc(4px + 0.75 * var(--fs-row) - var(--check-size) / 2); }
+.focus-row .check { margin-top: calc(4px + 0.75 * var(--fs-row) - var(--check-size) / 2); }
 .focus-body {
   flex: 1;
   min-width: 0;
@@ -4177,7 +4239,7 @@ textarea.panel-note::placeholder { color: var(--ink-faint); }
   .cat-ref { font-size: 16px; }
   .cat-ref { min-height: 40px; }
   .cat-dot { margin-top: calc(4px + 0.75 * 16px - 3px); }
-  .focus-row .task-check { margin-top: calc(4px + 0.75 * 16px - var(--check-size) / 2); }
+  .focus-row .check { margin-top: calc(4px + 0.75 * 16px - var(--check-size) / 2); }
   /* No hover to reveal it, so the block's "Edit" stays in view */
   .cat-row-hint { opacity: 1; }
 }
@@ -4536,8 +4598,8 @@ input[type="text"].place-input {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
 }
 .stat-card {
   display: flex;
@@ -4591,7 +4653,7 @@ button.stat-sub.as-link:hover { color: var(--ink); }
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   padding: var(--sp-4);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-3);
 }
 .chart-head {
   display: flex;
@@ -4978,7 +5040,7 @@ button.stat-sub.as-link:hover { color: var(--ink); }
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-3);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
@@ -5028,10 +5090,10 @@ button.stat-sub.as-link:hover { color: var(--ink); }
 .home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   align-items: start;
 }
-.home-col { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.home-col { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 
 .panel-link {
   margin-left: auto;
@@ -5064,7 +5126,7 @@ button.stat-sub.as-link:hover { color: var(--ink); }
 }
 .home-today-row:hover { background: var(--hover-neutral); }
 .home-today-row + .home-today-row { margin-top: 1px; }
-.home-today-row .task-check { margin-top: 2px; flex-shrink: 0; }
+.home-today-row .check { margin-top: 2px; flex-shrink: 0; }
 .home-today-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .home-today-title {
   font-size: var(--fs-row);
@@ -5093,11 +5155,13 @@ button.stat-sub.as-link:hover { color: var(--ink); }
    the link wraps under rather than squeezing the switch */
 .home-today .panel-head { flex-wrap: wrap; row-gap: var(--sp-1); }
 .home-today-text { flex: 1; }
-.home-today .popups-label { padding-left: var(--sp-2); }
 /* The pop-ups lead, straight under the head; the project work follows them
-   under a hairline of its own */
-.home-today .panel-head + .popups-label { padding-top: var(--sp-1); }
-.home-today .projects-label { margin-top: var(--sp-2); border-top: 1px solid var(--line); }
+   under a hairline - no labels on either, by request (Dec 2026) */
+.home-split {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: var(--sp-2) 0;
+}
 .home-today-row .popup-repeat,
 .home-today-row .row-del,
 .home-today-row .row-send { width: 24px; height: 24px; }
@@ -5472,7 +5536,7 @@ button.stat-sub.as-link:hover { color: var(--ink); }
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: var(--sp-3);
+  gap: var(--sp-2);
 }
 .course-card {
   position: relative;

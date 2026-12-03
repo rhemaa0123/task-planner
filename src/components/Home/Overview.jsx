@@ -11,6 +11,8 @@ import {
 } from '../../utils'
 import { useScrollLock } from '../../hooks/useScrollLock'
 import { PopupQuickAdd, DailyRemoveDialog, RepeatToggle } from '../Popups'
+import { DifficultyDots } from '../WeeklyPlan/Difficulty'
+import { Check } from '../Check'
 
 /* ============================================================
    The panels of the home page.
@@ -105,9 +107,7 @@ function HomeRow({ row, onTick, onRemove, mover, dragging }) {
       className={`home-today-row ${row.completed ? 'done' : ''} ${mover ? 'movable' : ''} ${dragging ? 'dragging' : ''}`}
       {...(mover?.drag || {})}
     >
-      <input
-        type="checkbox"
-        className="task-check"
+      <Check
         checked={row.completed}
         onChange={(e) => onTick(row, e.target.checked)}
         aria-label={title}
@@ -121,7 +121,7 @@ function HomeRow({ row, onTick, onRemove, mover, dragging }) {
           </span>
         )}
       </span>
-      {popup && <RepeatToggle row={row} />}
+      {popup ? <RepeatToggle row={row} /> : <DifficultyDots level={row.difficulty} />}
       {mover && (
         <button
           type="button"
@@ -244,17 +244,17 @@ function usePlanDay({ iso, toIso, planning, drag, onDrag }) {
   return { units, pops, missed, total: all.length, done, row, dropProps, dropClass, removing, setRemoving, moves }
 }
 
-// A day's rows: its pop-ups first, under their label and with the line to
-// add another, then the project work under a hairline
+// A day's rows: its pop-ups first, with the line to add another, then the
+// project work under a hairline. No labels - the hairline is the only
+// divide, and a project row names its project underneath anyway.
 function DayRows({ iso, units, pops, row }) {
   return (
     <>
-      <div className="popups-label">Pop-ups</div>
       {pops.length > 0 && <ul className="home-today-list">{pops.map((r) => row(r, true))}</ul>}
       <PopupQuickAdd iso={iso} />
       {units.length > 0 && (
         <>
-          <div className="popups-label projects-label">Projects</div>
+          <hr className="home-split" />
           <ul className="home-today-list">{units.map((r) => row(r, false))}</ul>
         </>
       )}

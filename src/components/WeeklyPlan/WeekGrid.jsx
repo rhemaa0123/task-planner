@@ -9,6 +9,8 @@ import { DashedOutline } from '../Dash'
 import { useScrollLock } from '../../hooks/useScrollLock'
 import { PopupList } from '../Popups'
 import { RepeatIcon } from '../icons'
+import { DifficultyDots } from './Difficulty'
+import { Check } from '../Check'
 
 // Project deadlines landing in this week, grouped by day. One source for both
 // the tab flag and the "Due ·" line, so the two can never disagree. Task
@@ -97,9 +99,7 @@ function MoveDialog({ item, days, todayIso, onMove, onClose }) {
         </div>
 
         <label className="missed-check">
-          <input
-            type="checkbox"
-            className="task-check"
+          <Check
             checked={markMissed}
             onChange={e => setMarkMissed(e.target.checked)}
           />
@@ -142,38 +142,38 @@ const XIcon = () => (
 
 // One task on one day. Compact (the grid) keeps to the task: one line, one
 // box for every unit that day - subtask names wait for focus. Full (the list)
-// gives every unit its own line. Overdue work carries a calendar button that
-// opens the move dialog; a frozen week keeps the label and drops the button.
+// gives every unit its own line. Overdue work is said by the card's tint
+// alone; its calendar button, which opens the move dialog, waits in the head
+// for the card's hover (on touch it is always there). A frozen week keeps the
+// tint and has no button.
 function TaskGroup({ group, todayIso, frozen, compact, cardRef, onToggle, onMove }) {
   const isOverdue = (u) => !u.completed && u.day_date < todayIso
   const { units } = group
   const allDone = units.every(u => u.completed)
   const overdueUnits = units.filter(isOverdue)
+  // A grid card folding several subtasks shows the hardest of them - the
+  // same level that put it where it is in the day
+  const level = Math.max(...units.map(u => u.difficulty))
 
-  const foot = (targets) => (
-    <div className="day-card-foot">
-      <span className="day-card-overdue">{compact ? 'overdue' : 'overdue · reschedule?'}</span>
-      {!frozen && (
-        <button
-          type="button"
-          className={`day-card-move ${compact ? '' : 'labelled'}`}
-          onClick={() => onMove(targets)}
-          title="Move to a later day"
-        >
-          <CalendarIcon />
-          {!compact && <span>move</span>}
-        </button>
-      )}
-    </div>
-  )
+  // Held in the head beside the dots, so showing it changes no card's height
+  const moveBtn = (targets) => (!frozen && targets.length > 0 && (
+    <button
+      type="button"
+      className={`day-card-move ${compact ? '' : 'labelled'}`}
+      onClick={() => onMove(targets)}
+      title="Overdue - move to a later day"
+      aria-label="Overdue - move to a later day"
+    >
+      <CalendarIcon />
+      {!compact && <span>move</span>}
+    </button>
+  ))
 
   if (compact) {
     return (
       <div ref={cardRef} className={`day-card ${allDone ? 'done' : ''} ${overdueUnits.length ? 'overdue' : ''}`}>
         <div className={`day-card-line ${allDone ? 'done' : ''}`}>
-          <input
-            type="checkbox"
-            className="task-check"
+          <Check
             checked={allDone}
             disabled={frozen}
             onChange={e => onToggle(units, e.target.checked)}
@@ -181,9 +181,10 @@ function TaskGroup({ group, todayIso, frozen, compact, cardRef, onToggle, onMove
           <div className="day-card-body">
             <div className="day-card-head">
               <span className="day-card-project">{group.projectName}</span>
+              <DifficultyDots level={level} />
+              {moveBtn(overdueUnits)}
             </div>
             <div className="day-card-task">{group.taskTitle}</div>
-            {overdueUnits.length > 0 && foot(overdueUnits)}
           </div>
         </div>
       </div>
@@ -194,9 +195,7 @@ function TaskGroup({ group, todayIso, frozen, compact, cardRef, onToggle, onMove
     <div ref={cardRef} className={`day-card ${allDone ? 'done' : ''} ${overdueUnits.length ? 'overdue' : ''}`}>
       {units.map((u, i) => (
         <div key={u.key} className={`day-card-line ${u.completed ? 'done' : ''}`}>
-          <input
-            type="checkbox"
-            className="task-check"
+          <Check
             checked={u.completed}
             disabled={frozen}
             onChange={e => onToggle([u], e.target.checked)}
@@ -206,12 +205,13 @@ function TaskGroup({ group, todayIso, frozen, compact, cardRef, onToggle, onMove
               <>
                 <div className="day-card-head">
                   <span className="day-card-project">{group.projectName}</span>
+                  <DifficultyDots level={level} />
+                  {moveBtn(overdueUnits)}
                 </div>
                 <div className="day-card-task">{group.taskTitle}</div>
               </>
             )}
             {u.subtitle && <div className="day-card-sub">{u.subtitle}</div>}
-            {isOverdue(u) && foot([u])}
           </div>
         </div>
       ))}
@@ -305,9 +305,7 @@ function BlockPopups({ rows, frozen, onTick }) {
     <ul className="day-block-pops">
       {sinkCompleted(rows).map(r => (
         <li key={r.key} className={`day-pop ${r.completed ? 'done' : ''}`}>
-          <input
-            type="checkbox"
-            className="task-check"
+          <Check
             checked={r.completed}
             disabled={frozen}
             onChange={e => onTick(r, e.target.checked)}

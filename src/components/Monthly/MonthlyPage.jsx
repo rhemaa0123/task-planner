@@ -7,6 +7,7 @@ import {
   CATEGORIES, monthKey, shiftMonth, formatMonthLabel, daysInMonth, startOfWeek, addDays,
   toISODate, formatShortDate, collectDeadlines, DAY_INITIALS,
 } from '../../utils'
+import { Check } from '../Check'
 
 /* ============================================================
    Monthly planning — what the month is for, beside what it owes.
@@ -175,9 +176,7 @@ export function MonthlyPage({ route = '#/monthly' }) {
                     className={`goal-row focus-row ${f.done ? 'done' : ''}`}
                     onBlur={(e) => dropIfEmpty(e, f)}
                   >
-                    <input
-                      type="checkbox"
-                      className="task-check"
+                    <Check
                       checked={!!f.done}
                       onChange={(e) => updateMonthFocus(key, f.id, { done: e.target.checked })}
                       aria-label={f.text || 'Focus'}
